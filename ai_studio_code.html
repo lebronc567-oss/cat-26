@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CAT 2026 AI PREP</title>
+    <style>
+        :root {
+            --bg: #000000;
+            --card: #121212;
+            --accent: #3d8bff;
+            --text: #ffffff;
+            --dim: #888888;
+            --border: #262626;
+            --success: #00ff88;
+            --danger: #ff4444;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { 
+            background: var(--bg); color: var(--text); 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0; padding-bottom: 80px; overflow-x: hidden;
+        }
+
+        /* Mobile Bottom Nav */
+        nav { 
+            position: fixed; bottom: 0; width: 100%; background: #000;
+            display: flex; justify-content: space-around; padding: 12px 0;
+            border-top: 1px solid var(--border); z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+        nav button { 
+            background: none; border: none; color: var(--dim); 
+            font-size: 11px; font-weight: 600; text-transform: uppercase;
+        }
+        nav button.active { color: var(--accent); }
+
+        .container { padding: 20px; max-width: 500px; margin: auto; }
+
+        /* Dashboard Stats */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .stat-card { 
+            background: var(--card); border: 1px solid var(--border); 
+            padding: 15px; border-radius: 12px; text-align: center; 
+        }
+        .stat-val { font-size: 24px; font-weight: 800; color: var(--accent); display: block; }
+        .stat-label { font-size: 10px; color: var(--dim); text-transform: uppercase; }
+
+        .card { background: var(--card); border: 1px solid var(--border); padding: 20px; border-radius: 16px; margin-bottom: 15px; }
+        h1 { font-size: 22px; font-weight: 800; margin-bottom: 15px; }
+        .hidden { display: none; }
+
+        .btn { 
+            background: var(--accent); color: #fff; padding: 16px; border: none; 
+            border-radius: 12px; font-weight: 800; width: 100%; font-size: 14px;
+        }
+        .option { 
+            display: block; width: 100%; padding: 15px; margin: 10px 0; 
+            background: #1a1a1a; border: 1px solid var(--border); color: var(--text); 
+            border-radius: 10px; text-align: left; font-size: 14px;
+        }
+        .option.selected { border-color: var(--accent); background: rgba(61, 139, 255, 0.1); }
+        .option.correct { border-color: var(--success); }
+        .option.wrong { border-color: var(--danger); }
+
+        .timer { color: var(--accent); font-family: monospace; font-size: 18px; float: right; }
+        .passage { font-size: 15px; line-height: 1.6; color: #ccc; max-height: 300px; overflow-y: auto; margin-bottom: 20px; }
+        .solution { font-size: 13px; color: #888; margin-top: 15px; padding: 15px; background: #0a0a0a; border-radius: 8px; }
+
+        /* Loader */
+        #loader { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.9); z-index: 2000; display: flex; 
+            flex-direction: column; justify-content: center; align-items: center; 
+        }
+        .spinner { width: 40px; height: 40px; border: 4px solid #111; border-top: 4px solid var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div id="loader" class="hidden"><div class="spinner"></div><p>AI generating questions...</p></div>
+
+    <nav>
+        <button onclick="showPage('dash')" id="nav-dash" class="active">Dash</button>
+        <button onclick="showPage('qa')" id="nav-qa">QA</button>
+        <button onclick="showPage('rc')" id="nav-rc">RC</button>
+        <button onclick="showPage('dilr')" id="nav-dilr">DILR</button>
+        <button onclick="showPage('mentor')" id="nav-mentor">Mentor</button>
+    </nav>
+
+    <div class="container">
+        <!-- DASHBOARD -->
+        <div id="page-dash" class="page">
+            <h1>CAT 2026 Dash</h1>
+            <div class="stats-grid">
+                <div class="stat-card"><span id="dash-per" class="stat-val">--</span><span class="stat-label">Percentile</span></div>
+                <div class="stat-card"><span id="dash-acc" class="stat-val">0%</span><span class="stat-label">Accuracy</span></div>
+            </div>
+            <div class="card">
+                <span class="stat-label">Weak Topics</span>
+                <div id="weak-areas" style="margin-top:10px; display:flex; gap:5px; flex-wrap:wrap;"></div>
+            </div>
+            <button class="btn" onclick="showPage('qa')">Start Daily Practice</button>
+        </div>
+
+        <!-- PRACTICE -->
+        <div id="page-practice" class="page hidden">
+            <div style="overflow:hidden">
+                <span id="timer" class="timer">00:00</span>
+                <h1 id="practice-title">QA</h1>
+            </div>
+            
+            <div id="setup">
+                <p style="color:var(--dim)">Generate 5 fresh CAT questions for today.</p>
+                <button class="btn" onclick="generate()">Generate Set</button>
+            </div>
+
+            <div id="exam" class="hidden">
+                <div id="passage-container" class="card hidden">
+                    <div id="passage-text" class="passage"></div>
+                </div>
+                <div class="card">
+                    <p id="q-text" style="font-weight:600;"></p>
+                    <div id="options"></div>
+                </div>
+                <button id="sub-btn" class="btn" onclick="check()">Submit</button>
+                <button id="next-btn" class="btn hidden" onclick="next()">Next Question</button>
+                <div id="sol-box" class="solution hidden"></div>
+            </div>
+        </div>
+
+        <!-- MENTOR -->
+        <div id="page-mentor" class="page hidden">
+            <h1>Brutal AI Mentor</h1>
+            <div id="mentor-box" class="card">
+                <p>Complete 5 questions to unlock feedback.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let state = JSON.parse(localStorage.getItem('cat26_v1')) || {
+            att: 0, cor: 0, topics: {}, section: ''
+        };
+        let activeQuestions = [];
+        let curIdx = 0;
+        let time = 0;
+        let timerInt;
+        let selected = null;
+
+        function showPage(p) {
+            document.querySelectorAll('.page').forEach(pg => pg.classList.add('hidden'));
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+            
+            if(['qa','rc','dilr'].includes(p)) {
+                state.section = p;
+                document.getElementById('page-practice').classList.remove('hidden');
+                document.getElementById('practice-title').innerText = p.toUpperCase();
+                document.getElementById('setup').classList.remove('hidden');
+                document.getElementById('exam').classList.add('hidden');
+                document.getElementById('nav-'+p).classList.add('active');
+            } else {
+                document.getElementById('page-'+p).classList.remove('hidden');
+                document.getElementById('nav-'+p).classList.add('active');
+                if(p==='dash') updateDash();
+                if(p==='mentor') getMentor();
+            }
+        }
+
+        async function generate() {
+            document.getElementById('loader').classList.remove('hidden');
+            try {
+                const res = await fetch('/api/generate', {
+                    method: 'POST',
+                    body: JSON.stringify({ section: state.section, stats: state.topics })
+                });
+                const data = await res.json();
+                activeQuestions = data.questions;
+                if(data.passage) {
+                    document.getElementById('passage-container').classList.remove('hidden');
+                    document.getElementById('passage-text').innerText = data.passage;
+                }
+                curIdx = 0;
+                start();
+            } catch(e) { alert("API Error. Check Gemini Key."); }
+            document.getElementById('loader').classList.add('hidden');
+        }
+
+        function start() {
+            document.getElementById('setup').classList.add('hidden');
+            document.getElementById('exam').classList.remove('hidden');
+            render();
+            time = 0;
+            timerInt = setInterval(() => {
+                time++;
+                let m = Math.floor(time/60).toString().padStart(2,'0');
+                let s = (time%60).toString().padStart(2,'0');
+                document.getElementById('timer').innerText = `${m}:${s}`;
+            }, 1000);
+        }
+
+        function render() {
+            const q = activeQuestions[curIdx];
+            document.getElementById('q-text').innerText = q.question;
+            const optBox = document.getElementById('options');
+            optBox.innerHTML = '';
+            q.options.forEach((o, i) => {
+                const b = document.createElement('button');
+                b.className = 'option';
+                b.innerText = o;
+                b.onclick = () => {
+                    selected = i;
+                    document.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
+                    b.classList.add('selected');
+                };
+                optBox.appendChild(b);
+            });
+            document.getElementById('sol-box').classList.add('hidden');
+            document.getElementById('sub-btn').classList.remove('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+        }
+
+        function check() {
+            if(selected === null) return;
+            const q = activeQuestions[curIdx];
+            const isCor = String.fromCharCode(65 + selected) === q.answer.charAt(0);
+            
+            state.att++;
+            if(isCor) state.cor++;
+            if(!state.topics[q.topic]) state.topics[q.topic] = {c:0, t:0};
+            state.topics[q.topic].t++;
+            if(isCor) state.topics[q.topic].c++;
+            
+            localStorage.setItem('cat26_v1', JSON.stringify(state));
+
+            document.getElementById('sol-box').innerHTML = `<b>${isCor?'Correct':'Wrong'}</b><br>${q.solution}`;
+            document.getElementById('sol-box').classList.remove('hidden');
+            document.getElementById('sub-btn').classList.add('hidden');
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function next() {
+            curIdx++;
+            if(curIdx < activeQuestions.length) render();
+            else { clearInterval(timerInt); showPage('dash'); }
+        }
+
+        function updateDash() {
+            const acc = state.att > 0 ? Math.round((state.cor/state.att)*100) : 0;
+            document.getElementById('dash-acc').innerText = acc + '%';
+            
+            let p = '--';
+            if(state.att > 5) {
+                if(acc > 85) p = '99.2';
+                else if(acc > 70) p = '95.0';
+                else if(acc > 50) p = '85.0';
+                else p = '70.0';
+            }
+            document.getElementById('dash-per').innerText = p;
+
+            const wa = document.getElementById('weak-areas');
+            wa.innerHTML = '';
+            Object.keys(state.topics).forEach(t => {
+                if((state.topics[t].c / state.topics[t].t) < 0.6) {
+                    const s = document.createElement('span');
+                    s.style = "background:#331111; color:#ff4444; padding:5px 10px; border-radius:8px; font-size:10px;";
+                    s.innerText = t;
+                    wa.appendChild(s);
+                }
+            });
+        }
+
+        async function getMentor() {
+            const mBox = document.getElementById('mentor-box');
+            if(state.att < 5) return;
+            mBox.innerHTML = 'Mentor is thinking...';
+            const res = await fetch('/api/mentor', { method:'POST', body: JSON.stringify(state) });
+            const data = await res.json();
+            mBox.innerHTML = `<p style="font-style:italic; border-left:3px solid var(--accent); padding-left:10px;">"${data.feedback}"</p>
+            <p style="color:var(--accent); font-size:12px; margin-top:15px;">TARGETS:</p>
+            <ul style="font-size:13px;">${data.targets.map(t=>`<li>${t}</li>`).join('')}</ul>`;
+        }
+
+        updateDash();
+    </script>
+</body>
+</html>
